@@ -124,8 +124,10 @@ a { color: inherit; text-decoration: none; }
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--ink-soft);
 }
+
+.nav-links .nav-user { color: var(--ink-soft); }
+.nav-links .nav-user:hover { color: var(--accent); }
 
 .nav-signout {
     flex-shrink: 0;
@@ -554,6 +556,6 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 600px) {
-    .nav-links a:not(.nav-cta):not(.nav-signout) { display: none; }
+    .nav-links a:not(.nav-cta):not(.nav-user):not(.nav-signout) { display: none; }
     .hero { padding: 3rem 1rem 2rem; }
 }
