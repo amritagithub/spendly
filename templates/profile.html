@@ -10,7 +10,7 @@
 {# Icons: Lucide 1.96.0 (ISC licence), https://lucide.dev #}
 <div class="profile-page">
     <section class="profile-card profile-user" aria-label="Your details">
-        <span class="profile-avatar" aria-hidden="true">{{ user.initials }}</span>
+        <span class="profile-avatar" aria-hidden="true">{{ initials }}</span>
         <div class="profile-user-details">
             <h1 class="profile-name">{{ user.name }}</h1>
             <p class="profile-email">{{ user.email }}</p>
@@ -36,6 +36,7 @@
     <div class="profile-columns">
         <section class="profile-card">
             <h2 class="profile-heading" id="transactions-heading"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2" /><line x1="2" x2="22" y1="10" y2="10" /><path d="M6 14h2" /></svg>Recent transactions</h2>
+            {% if transactions %}
             <div class="profile-table-wrap" role="region" aria-labelledby="transactions-heading" tabindex="0">
                 <table class="profile-table">
                     <thead>
@@ -58,21 +59,28 @@
                     </tbody>
                 </table>
             </div>
+            {% else %}
+            <p class="profile-empty">No expenses yet.</p>
+            {% endif %}
         </section>
 
         <section class="profile-card">
             <h2 class="profile-heading"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>Spending by category</h2>
+            {% if categories %}
             <ul class="profile-categories">
                 {% for category in categories %}
                 <li>
                     <div class="profile-category-row">
                         <span>{{ category.name }}</span>
-                        <span class="profile-amount">₹{{ "{:,.2f}".format(category.total) }}</span>
+                        <span class="profile-amount">₹{{ "{:,.2f}".format(category.amount) }} <span class="profile-pct">{{ category.pct }}%</span></span>
                     </div>
-                    <progress class="profile-bar" value="{{ category.total }}" max="{{ stats.total_spent }}" aria-label="{{ category.name }} share of total spending"></progress>
+                    <progress class="profile-bar" value="{{ category.amount }}" max="{{ stats.total_spent }}" aria-label="{{ category.name }} share of total spending"></progress>
                 </li>
                 {% endfor %}
             </ul>
+            {% else %}
+            <p class="profile-empty">No spending to show yet.</p>
+            {% endif %}
         </section>
     </div>
 </div>

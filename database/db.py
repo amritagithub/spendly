@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from werkzeug.security import generate_password_hash
@@ -75,6 +75,113 @@ def get_user_by_email(email):
         ).fetchone()
     finally:
         conn.close()
+
+
+def get_user_by_id(user_id):
+    """Return a dict of the user's profile details, or None if there is no such user."""
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT name, email, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+    if row is None:
+        return None
+    return {
+        "name": row["name"],
+        "email": row["email"],
+        "member_since": f"{datetime.fromisoformat(row['created_at']):%B %Y}",
+    }
+
+
+def get_summary_stats(user_id):
+    """Return the user's total spent, transaction count and top category as a dict.
+
+    Ties for top category go to the alphabetically first name.
+    """
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            "SELECT category, ROUND(SUM(amount), 2) AS total, COUNT(*) AS num_expenses "
+            "FROM expenses WHERE user_id = ? "
+            "GROUP BY category ORDER BY total DESC, category ASC",
+            (user_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    if not rows:
+        return {"total_spent": 0, "transaction_count": 0, "top_category": "—"}
+    return {
+        "total_spent": round(sum(row["total"] for row in rows), 2),
+        "transaction_count": sum(row["num_expenses"] for row in rows),
+        "top_category": rows[0]["category"],
+    }
+
+
+def get_recent_transactions(user_id, limit=10):
+    """Return the user's latest expenses as dicts, newest first.
+
+    Dates are formatted for display, e.g. "8 Nov 2026".
+    """
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            "SELECT date, description, category, amount FROM expenses "
+            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, limit),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    transactions = []
+    for row in rows:
+        day = date.fromisoformat(row["date"])
+        transactions.append(
+            {
+                # Not %-d, which strftime doesn't support on Windows.
+                "date": f"{day.day} {day:%b %Y}",
+                "description": row["description"] or "",
+                "category": row["category"],
+                "amount": row["amount"],
+            }
+        )
+    return transactions
+
+
+def get_category_breakdown(user_id):
+    """Return the user's spending per category as dicts, largest amount first.
+
+    Each dict has name, amount and pct. The integer pcts sum to 100, with the
+    largest category absorbing any rounding remainder.
+    """
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            "SELECT category, ROUND(SUM(amount), 2) AS total FROM expenses "
+            "WHERE user_id = ? GROUP BY category ORDER BY total DESC, category ASC",
+            (user_id,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    grand_total = sum(row["total"] for row in rows)
+    if grand_total <= 0:
+        return [{"name": row["category"], "amount": row["total"], "pct": 0} for row in rows]
+
+    breakdown = [
+        {
+            "name": row["category"],
+            "amount": row["total"],
+            "pct": round(row["total"] * 100 / grand_total),
+        }
+        for row in rows
+    ]
+    breakdown[0]["pct"] += 100 - sum(item["pct"] for item in breakdown)
+    return breakdown
 
 
 def seed_db():
