@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Your profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+{# Icons: Lucide 1.96.0 (ISC licence), https://lucide.dev #}
+<div class="profile-page">
+    <section class="profile-card profile-user" aria-label="Your details">
+        <span class="profile-avatar" aria-hidden="true">{{ user.initials }}</span>
+        <div class="profile-user-details">
+            <h1 class="profile-name">{{ user.name }}</h1>
+            <p class="profile-email">{{ user.email }}</p>
+            <p class="profile-since">Member since {{ user.member_since }}</p>
+        </div>
+    </section>
+
+    <dl class="profile-stats">
+        <div class="profile-card">
+            <dt class="profile-stat-label"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg>Total spent</dt>
+            <dd class="profile-stat-value">₹{{ "{:,.2f}".format(stats.total_spent) }}</dd>
+        </div>
+        <div class="profile-card">
+            <dt class="profile-stat-label"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /><path d="M8 11h8" /><path d="M8 7h8" /><path d="M9 7a4 4 0 0 1 0 8H8l3 2" /></svg>Transactions</dt>
+            <dd class="profile-stat-value">{{ stats.transaction_count }}</dd>
+        </div>
+        <div class="profile-card">
+            <dt class="profile-stat-label"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg>Top category</dt>
+            <dd class="profile-stat-value">{{ stats.top_category }}</dd>
+        </div>
+    </dl>
+
+    <div class="profile-columns">
+        <section class="profile-card">
+            <h2 class="profile-heading" id="transactions-heading"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2" /><line x1="2" x2="22" y1="10" y2="10" /><path d="M6 14h2" /></svg>Recent transactions</h2>
+            <div class="profile-table-wrap" role="region" aria-labelledby="transactions-heading" tabindex="0">
+                <table class="profile-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="profile-amount">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td class="profile-date">{{ transaction.date }}</td>
+                            <td>{{ transaction.description }}</td>
+                            <td><span class="profile-badge profile-badge-{{ transaction.category|lower }}">{{ transaction.category }}</span></td>
+                            <td class="profile-amount">₹{{ "{:,.2f}".format(transaction.amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="profile-card">
+            <h2 class="profile-heading"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>Spending by category</h2>
+            <ul class="profile-categories">
+                {% for category in categories %}
+                <li>
+                    <div class="profile-category-row">
+                        <span>{{ category.name }}</span>
+                        <span class="profile-amount">₹{{ "{:,.2f}".format(category.total) }}</span>
+                    </div>
+                    <progress class="profile-bar" value="{{ category.total }}" max="{{ stats.total_spent }}" aria-label="{{ category.name }} share of total spending"></progress>
+                </li>
+                {% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}
