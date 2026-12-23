@@ -32,7 +32,7 @@ def test_success_starts_session_and_updates_nav(client):
     response = sign_in(client)
 
     assert response.status_code == 302
-    assert response.location == "/"
+    assert response.location == "/profile"
     with client.session_transaction() as session:
         assert dict(session) == {
             "user_id": db.get_user_by_email(DEMO["email"])["id"],
