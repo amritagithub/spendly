@@ -11,7 +11,7 @@ Spendly is a lightweight personal expense tracker built with Flask and SQLite.
 spendly/
 ├── app.py              # All routes — single file, no blueprints
 ├── database/
-│   └── db.py           # SQLite helpers: get_db(), init_db(), seed_db(), create_user()
+│   └── db.py           # SQLite helpers: get_db(), init_db(), seed_db(), create_user(), get_user_by_email()
 ├── templates/
 │   ├── base.html       # Shared layout — all templates must extend this
 │   └── *.html          # One template per page
@@ -96,7 +96,8 @@ pytest -s
 | `GET /register` | Implemented — renders `register.html` |
 | `POST /register` | Implemented — creates the user, redirects to `/login` |
 | `GET /login` | Implemented — renders `login.html` |
-| `GET /logout` | Stub — Step 3 |
+| `POST /login` | Implemented — checks credentials, starts the session, redirects to `/` |
+| `GET /logout` | Implemented — clears the session, redirects to `/login` |
 | `GET /profile` | Stub — Step 4 |
 | `GET /expenses/add` | Stub — Step 7 |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
@@ -113,6 +114,6 @@ pytest -s
 - **Never put DB logic in route functions** — it belongs in `database/db.py`
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
-- **Check `database/db.py` before using a helper** — it has `get_db()`, `init_db()`, `seed_db()` and `create_user()`; later steps add more
+- **Check `database/db.py` before using a helper** — it has `get_db()`, `init_db()`, `seed_db()`, `create_user()` and `get_user_by_email()`; later steps add more
 - **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this
