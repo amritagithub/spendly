@@ -11,7 +11,8 @@ Spendly is a lightweight personal expense tracker built with Flask and SQLite.
 spendly/
 ├── app.py              # All routes — single file, no blueprints
 ├── database/
-│   └── db.py           # SQLite helpers: get_db(), init_db(), seed_db(), create_user(), get_user_by_email()
+│   └── db.py           # SQLite helpers: get_db(), init_db(), seed_db(), create_user(), get_user_by_email(),
+│                       # get_user_by_id(), get_summary_stats(), get_recent_transactions(), get_category_breakdown()
 ├── templates/
 │   ├── base.html       # Shared layout — all templates must extend this
 │   └── *.html          # One template per page
@@ -98,7 +99,7 @@ pytest -s
 | `GET /login` | Implemented — renders `login.html` |
 | `POST /login` | Implemented — checks credentials, starts the session, redirects to `/profile` |
 | `GET /logout` | Implemented — clears the session, redirects to `/login` |
-| `GET /profile` | Implemented — renders `profile.html` with hardcoded data (real data in Step 5); redirects to `/login` if signed out |
+| `GET /profile` | Implemented — renders `profile.html` with the signed-in user's real data; redirects to `/login` if signed out |
 | `GET /expenses/add` | Stub — Step 7 |
 | `GET /expenses/<id>/edit` | Stub — Step 8 |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
@@ -114,6 +115,6 @@ pytest -s
 - **Never put DB logic in route functions** — it belongs in `database/db.py`
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
-- **Check `database/db.py` before using a helper** — it has `get_db()`, `init_db()`, `seed_db()`, `create_user()` and `get_user_by_email()`; later steps add more
+- **Check `database/db.py` before using a helper** — it has `get_db()`, `init_db()`, `seed_db()`, `create_user()`, `get_user_by_email()`, `get_user_by_id()`, `get_summary_stats()`, `get_recent_transactions()` and `get_category_breakdown()`; later steps add more
 - **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this

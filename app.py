@@ -5,7 +5,16 @@ import sqlite3
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_breakdown,
+    get_recent_transactions,
+    get_summary_stats,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 # Development-only fallback: set SECRET_KEY in the environment for real deployments.
@@ -28,6 +37,12 @@ def validate_registration(name, email, password):
     if len(password) < MIN_PASSWORD_LENGTH:
         return f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
     return None
+
+
+def get_initials(name):
+    """Return the uppercase initials of the first and last words of a name."""
+    words = name.split()
+    return "".join(word[0] for word in (words[:1] + words[1:][-1:])).upper()
 
 
 # ------------------------------------------------------------------ #
@@ -104,39 +119,20 @@ def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
 
-    # Hardcoded until Step 5 replaces it with the signed-in user's real data.
-    user = {
-        "name": "Demo User",
-        "initials": "DU",
-        "email": "demo@spendly.com",
-        "member_since": "November 2026",
-    }
-    stats = {"total_spent": 5194.25, "transaction_count": 8, "top_category": "Shopping"}
-    transactions = [
-        {"date": "28 Nov 2026", "description": "Birthday card and gift wrap", "category": "Other", "amount": 200.00},
-        {"date": "24 Nov 2026", "description": "Dinner with friends", "category": "Food", "amount": 275.75},
-        {"date": "20 Nov 2026", "description": "Running shoes", "category": "Shopping", "amount": 1899.00},
-        {"date": "16 Nov 2026", "description": "Pharmacy", "category": "Health", "amount": 650.00},
-        {"date": "12 Nov 2026", "description": "Movie tickets", "category": "Entertainment", "amount": 499.00},
-        {"date": "8 Nov 2026", "description": "Metro card top-up", "category": "Transport", "amount": 120.00},
-        {"date": "4 Nov 2026", "description": "Groceries", "category": "Food", "amount": 350.50},
-        {"date": "1 Nov 2026", "description": "Electricity bill", "category": "Bills", "amount": 1200.00},
-    ]
-    categories = [
-        {"name": "Shopping", "total": 1899.00},
-        {"name": "Bills", "total": 1200.00},
-        {"name": "Health", "total": 650.00},
-        {"name": "Food", "total": 626.25},
-        {"name": "Entertainment", "total": 499.00},
-        {"name": "Other", "total": 200.00},
-        {"name": "Transport", "total": 120.00},
-    ]
+    user_id = session["user_id"]
+    user = get_user_by_id(user_id)
+    if user is None:
+        # The account no longer exists, so the session is stale.
+        session.clear()
+        return redirect(url_for("login"))
+
     return render_template(
         "profile.html",
         user=user,
-        stats=stats,
-        transactions=transactions,
-        categories=categories,
+        initials=get_initials(user["name"]),
+        stats=get_summary_stats(user_id),
+        transactions=get_recent_transactions(user_id),
+        categories=get_category_breakdown(user_id),
     )
 
 

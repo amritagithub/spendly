@@ -10,9 +10,8 @@ TEMPLATE = Path(__file__).parent.parent / "templates" / "profile.html"
 
 @pytest.fixture
 def page(client):
-    """The profile page as seen by a user whose name differs from the demo data."""
-    db.create_user("Asha Rao", "asha@example.com", "s3cret-pass")
-    client.post("/login", data={"email": "asha@example.com", "password": "s3cret-pass"})
+    """The profile page as seen by the seeded demo user."""
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     response = client.get("/profile")
     assert response.status_code == 200
     return response.get_data(as_text=True)
@@ -66,7 +65,10 @@ def test_every_category_badge_has_a_style(client, page):
         assert f".{badge} " in css
 
 
-def test_navbar_shows_signed_in_state(page):
+def test_navbar_shows_signed_in_state(client):
+    db.create_user("Asha Rao", "asha@example.com", "s3cret-pass")
+    client.post("/login", data={"email": "asha@example.com", "password": "s3cret-pass"})
+    page = client.get("/profile").get_data(as_text=True)
     nav = page.split("<nav")[1].split("</nav>")[0]
 
     assert "Asha Rao" in nav
