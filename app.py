@@ -1,6 +1,8 @@
+import calendar
 import os
 import re
 import sqlite3
+from datetime import date, datetime
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -43,6 +45,47 @@ def get_initials(name):
     """Return the uppercase initials of the first and last words of a name."""
     words = name.split()
     return "".join(word[0] for word in (words[:1] + words[1:][-1:])).upper()
+
+
+def parse_iso_date(value):
+    """Return value as a YYYY-MM-DD string, or None if it is missing or malformed."""
+    try:
+        # isoformat() pads values like 2026-3-5, which would compare wrongly as text.
+        return datetime.strptime(value or "", "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return None
+
+
+def months_before(day, months):
+    """Return the same day a number of months earlier, clamped to that month's last day."""
+    year, month_index = divmod(day.year * 12 + day.month - 1 - months, 12)
+    month = month_index + 1
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day.day, last_day))
+
+
+def get_date_presets(today):
+    """Return the quick-select date ranges as dicts with label, date_from and date_to."""
+    last_day = calendar.monthrange(today.year, today.month)[1]
+    ranges = [
+        ("This Month", today.replace(day=1), today.replace(day=last_day)),
+        ("Last 3 Months", months_before(today, 3), today),
+        ("Last 6 Months", months_before(today, 6), today),
+    ]
+    presets = [
+        {"label": label, "date_from": start.isoformat(), "date_to": end.isoformat()}
+        for label, start, end in ranges
+    ]
+    presets.append({"label": "All Time", "date_from": None, "date_to": None})
+    return presets
+
+
+def get_active_preset(presets, date_from, date_to):
+    """Return the label of the preset matching the range, or None for a custom range."""
+    for preset in presets:
+        if (preset["date_from"], preset["date_to"]) == (date_from, date_to):
+            return preset["label"]
+    return None
 
 
 # ------------------------------------------------------------------ #
@@ -126,13 +169,27 @@ def profile():
         session.clear()
         return redirect(url_for("login"))
 
+    date_from = parse_iso_date(request.args.get("date_from"))
+    date_to = parse_iso_date(request.args.get("date_to"))
+    if date_from and date_to and date_from > date_to:
+        flash("Start date must be before end date.", "error")
+        date_from = date_to = None
+    elif not (date_from and date_to):
+        # Half a range means no filter.
+        date_from = date_to = None
+    presets = get_date_presets(date.today())
+
     return render_template(
         "profile.html",
         user=user,
         initials=get_initials(user["name"]),
-        stats=get_summary_stats(user_id),
-        transactions=get_recent_transactions(user_id),
-        categories=get_category_breakdown(user_id),
+        stats=get_summary_stats(user_id, date_from=date_from, date_to=date_to),
+        transactions=get_recent_transactions(user_id, date_from=date_from, date_to=date_to),
+        categories=get_category_breakdown(user_id, date_from=date_from, date_to=date_to),
+        presets=presets,
+        active_preset=get_active_preset(presets, date_from, date_to),
+        date_from=date_from,
+        date_to=date_to,
     )
 
 

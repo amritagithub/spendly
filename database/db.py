@@ -97,18 +97,30 @@ def get_user_by_id(user_id):
     }
 
 
-def get_summary_stats(user_id):
+def build_date_filter(date_from, date_to):
+    """Return an SQL clause and its params limiting expenses to an inclusive date range.
+
+    Both are empty unless both bounds are given as YYYY-MM-DD strings.
+    """
+    if date_from and date_to:
+        return "AND date BETWEEN ? AND ? ", (date_from, date_to)
+    return "", ()
+
+
+def get_summary_stats(user_id, date_from=None, date_to=None):
     """Return the user's total spent, transaction count and top category as a dict.
 
-    Ties for top category go to the alphabetically first name.
+    Ties for top category go to the alphabetically first name. Only expenses in
+    the inclusive date range count when both bounds are given.
     """
+    date_clause, date_params = build_date_filter(date_from, date_to)
     conn = get_db()
     try:
         rows = conn.execute(
             "SELECT category, ROUND(SUM(amount), 2) AS total, COUNT(*) AS num_expenses "
-            "FROM expenses WHERE user_id = ? "
+            "FROM expenses WHERE user_id = ? " + date_clause +
             "GROUP BY category ORDER BY total DESC, category ASC",
-            (user_id,),
+            (user_id, *date_params),
         ).fetchall()
     finally:
         conn.close()
@@ -122,17 +134,20 @@ def get_summary_stats(user_id):
     }
 
 
-def get_recent_transactions(user_id, limit=10):
+def get_recent_transactions(user_id, limit=10, date_from=None, date_to=None):
     """Return the user's latest expenses as dicts, newest first.
 
-    Dates are formatted for display, e.g. "8 Nov 2026".
+    Dates are formatted for display, e.g. "8 Nov 2026". Only expenses in the
+    inclusive date range are returned when both bounds are given.
     """
+    date_clause, date_params = build_date_filter(date_from, date_to)
     conn = get_db()
     try:
         rows = conn.execute(
             "SELECT date, description, category, amount FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit),
+            "WHERE user_id = ? " + date_clause +
+            "ORDER BY date DESC, id DESC LIMIT ?",
+            (user_id, *date_params, limit),
         ).fetchall()
     finally:
         conn.close()
@@ -152,18 +167,21 @@ def get_recent_transactions(user_id, limit=10):
     return transactions
 
 
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, date_from=None, date_to=None):
     """Return the user's spending per category as dicts, largest amount first.
 
     Each dict has name, amount and pct. The integer pcts sum to 100, with the
-    largest category absorbing any rounding remainder.
+    largest category absorbing any rounding remainder. Only expenses in the
+    inclusive date range count when both bounds are given.
     """
+    date_clause, date_params = build_date_filter(date_from, date_to)
     conn = get_db()
     try:
         rows = conn.execute(
             "SELECT category, ROUND(SUM(amount), 2) AS total FROM expenses "
-            "WHERE user_id = ? GROUP BY category ORDER BY total DESC, category ASC",
-            (user_id,),
+            "WHERE user_id = ? " + date_clause +
+            "GROUP BY category ORDER BY total DESC, category ASC",
+            (user_id, *date_params),
         ).fetchall()
     finally:
         conn.close()

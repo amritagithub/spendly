@@ -18,6 +18,29 @@
         </div>
     </section>
 
+    {% for message in get_flashed_messages(category_filter=["error"]) %}
+    <p class="profile-error" role="alert">{{ message }}</p>
+    {% endfor %}
+
+    <section class="profile-card profile-filter" aria-label="Filter by date">
+        <div class="profile-presets">
+            {% for preset in presets %}
+            <a class="btn-ghost profile-preset{% if preset.label == active_preset %} is-active{% endif %}"
+               href="{{ url_for('profile', date_from=preset.date_from, date_to=preset.date_to) }}"
+               {% if preset.label == active_preset %}aria-current="true"{% endif %}>{{ preset.label }}</a>
+            {% endfor %}
+        </div>
+        <form class="profile-range{% if not active_preset %} is-active{% endif %}" method="get" action="{{ url_for('profile') }}">
+            <label class="profile-range-field">From
+                <input class="form-input" type="date" name="date_from" value="{{ date_from or '' }}" required>
+            </label>
+            <label class="profile-range-field">To
+                <input class="form-input" type="date" name="date_to" value="{{ date_to or '' }}" required>
+            </label>
+            <button class="btn-primary" type="submit">Apply</button>
+        </form>
+    </section>
+
     <dl class="profile-stats">
         <div class="profile-card">
             <dt class="profile-stat-label"><svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></svg>Total spent</dt>
