@@ -27,34 +27,30 @@ You write tests based on **feature specifications and expected behavior**, never
 - Group related tests in classes when it improves organization (e.g., `class TestLogin:`)
 
 ## Fixture Strategy
-Always define or reuse these standard fixtures:
+Read `tests/conftest.py` first and reuse its `client` fixture. It points `db.DB_PATH` at a fresh temporary database for each test, creates the tables and seeds the demo user (`demo@spendly.com` / `demo123`) with sample expenses.
+
+- Do not redefine `app` or `client` in a test file: that would override the `conftest.py` version and lose its database isolation
+- Do not set `app.config['DATABASE']` or use `:memory:`: `get_db()` ignores that setting and opens a new connection to `db.DB_PATH` on every call
+- Call helpers through the module (`from database import db`, then `db.get_db()`), and make sure every test that touches the database uses `client`, directly or through another fixture
+
+Add feature-specific fixtures on top of `client` in the test file when needed:
 ```python
 import pytest
-from app import app as flask_app
-from database.db import init_db
 
-@pytest.fixture
-def app():
-    flask_app.config.update({
-        'TESTING': True,
-        'DATABASE': ':memory:',  # isolated in-memory DB per test
-        'SECRET_KEY': 'test-secret',
-        'WTF_CSRF_ENABLED': False,
-    })
-    with flask_app.app_context():
-        init_db()
-        yield flask_app
+from database import db
 
-@pytest.fixture
-def client(app):
-    return app.test_client()
 
 @pytest.fixture
 def auth_client(client):
-    """A test client that is already logged in."""
-    client.post('/register', data={'username': 'testuser', 'password': 'testpass'})
-    client.post('/login', data={'username': 'testuser', 'password': 'testpass'})
+    """A test client signed in as the seeded demo user."""
+    client.post("/login", data={"email": "demo@spendly.com", "password": "demo123"})
     return client
+
+
+@pytest.fixture
+def new_user_id(client):
+    """A user with no expenses."""
+    return db.create_user("Asha Rao", "asha@example.com", "s3cret-pass")
 ```
 Adapt fixtures to the actual Spendly API as it exists — do not assume helpers beyond what the task describes.
 
@@ -80,7 +76,7 @@ For every feature, systematically cover:
 ## Workflow
 1. **Clarify the spec**: If the feature description is ambiguous, ask 1–2 focused questions before writing tests. Do not invent behavior.
 2. **Identify test scope**: List all behaviors to test before writing any code.
-3. **Write fixtures first**: Define or reuse `app`, `client`, `auth_client` at the top of the file.
+3. **Set up fixtures first**: Reuse `client` from `tests/conftest.py`; define only extra fixtures such as `auth_client` at the top of the file.
 4. **Write tests systematically**: Cover the checklist above for each behavior.
 5. **Self-review**: Before outputting, verify:
    - Every test has at least one `assert`
